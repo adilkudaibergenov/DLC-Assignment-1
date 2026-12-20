@@ -16,6 +16,7 @@ plt.rcParams.update({"figure.facecolor": "white", "text.color": INK,
                      "axes.edgecolor": "#BFCFD5", "xtick.color": INK, "ytick.color": INK})
 
 
+# Save plots for both notebook display and offline review, then release the figure.
 def finish(fig, name):
     fig.tight_layout(pad=1.5)
     fig.savefig(OUT / (name + ".png"), dpi=155, bbox_inches="tight")
@@ -27,6 +28,7 @@ def distributions():
     raw = pd.read_csv(OUT / "raw_classes.csv", index_col=0).total
     sample = pd.read_csv(OUT / "classes.csv", index_col=0)
     raw = raw.sort_values()
+    # Align both series by label before drawing the change in class support.
     used = sample.sum(axis=1).reindex(raw.index)
     fig, ax = plt.subplots(figsize=(10, 6))
     ax.hlines(raw.index, used, raw, color="#9CAEB7", linewidth=2)
@@ -45,11 +47,13 @@ def learning():
     trials = pd.read_csv(OUT / "validation.csv")
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     for color, (_, row) in zip(COLORS.values(), trials[(trials.model == "MLP") & trials.selected].iterrows()):
+        # Seed 42 has several trials. Match both the seed and the selected hyperparameters.
         h = history[(history.seed == row.seed) & (history.config == row.config)]
         for ax, metric, title in zip(axes, ["train_bce", "val_ap"], ["Weighted training loss", "Validation average precision"]):
             ax.plot(h.epoch, h[metric], ".-", label=str(row.seed), color=color)
             ax.set(xlabel="Epoch", title=title)
             ax.grid(axis="y", alpha=.2)
+        # The open circle marks the best validation epoch restored for this seed.
         axes[1].scatter(row.best_epoch, row.val_ap, facecolor="white", edgecolor=color, s=80, lw=2, zorder=4)
     axes[0].legend(title="Seed", frameon=False)
     finish(fig, "learning")
@@ -62,15 +66,19 @@ def performance():
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6))
     ax, bx = axes
     for i, (name, color) in enumerate(COLORS.items()):
+        # Curves and markers use seed 42. The bars average the three frozen decisions.
         r = pr[pr.model == name]
         ax.plot(r.recall, r.precision, label=name, color=color, lw=2)
         m = runs[(runs.model == name) & (runs.seed == 42)].iloc[0]
+        # The logistic marker at (0, 0) encodes no alerts. Precision there is undefined.
         ax.scatter(m.recall, m.precision, edgecolor="white", color=color, s=65, zorder=5)
         y = [m.prevalence for _ in range(2)]
         for j, g in enumerate(["PortScan", "DDos"]):
+            # Average within a capture so the more frequent DDoS flows do not hide missed scans.
             sub = slices[(slices.model == name) & (slices.capture == g)]
             y[j] = sub.recall.mean()
         bx.bar(np.arange(2) + (i-1)*.24, y, .22, color=color, label=name)
+    # The attack share gives the reference precision for random ranking.
     ax.axhline(runs.prevalence.iloc[0], ls="--", lw=1, color=INK, label="Attack share")
     ax.set(title="Test precision–recall  ·  seed 42", xlabel="Recall", ylabel="Precision",
            xlim=(-.025, 1.025), ylim=(-.025, 1.05))
@@ -87,7 +95,9 @@ def confusion():
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.7))
     for ax, name in zip(axes, COLORS):
         r = runs[(runs.model == name) & (runs.seed == 42)].iloc[0]
+        # Rows are actual classes and columns are predictions, both in benign/attack order.
         matrix = r[["tn", "fp", "fn", "tp"]].to_numpy(dtype=int).reshape(2, 2)
+        # Divide each row by its own support. The off-diagonal entries are FPR and miss rate.
         norm = matrix / matrix.sum(axis=1, keepdims=True)
         ax.imshow(norm, vmin=0, vmax=1, cmap="Blues")
         for (i, j), val in np.ndenumerate(matrix):

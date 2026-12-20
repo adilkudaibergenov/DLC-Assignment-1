@@ -15,6 +15,7 @@ from threadpoolctl import threadpool_limits
 from .models import fit_classic, fit_mlp, score, select_threshold
 from .prepare import OUT, CACHE
 
+# Search at the first seed only. The other two estimate variation with the split fixed.
 SEEDS = [42, 1024, 2026]
 GRID = {
     "MLP": [dict(lr=r, decay=d) for r in (0.001, 0.003) for d in (0.0001, 0.01)],
@@ -25,8 +26,11 @@ GRID = {
 
 def metrics(y, p, t):
     """Always classify with the previously frozen threshold, including on slices."""
+    # Compare at full threshold precision, including a cutoff just above the largest score.
     pred = p.astype(float) >= t
     tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
+    # AP uses every score. The other metrics use the frozen binary decisions.
+    # When there are no alerts, precision is undefined and the stored convention is zero.
     return dict(n=len(y), prevalence=y.mean(), ap=average_precision_score(y, p),
                 precision=precision_score(y, pred, zero_division=0),
                 recall=recall_score(y, pred), fpr=fp / (fp + tn),
@@ -37,11 +41,14 @@ def metrics(y, p, t):
 
 def latency(model, x):
     # Same 1,000 preprocessed rows per call. Warm-up excluded, median of 21 calls.
+    # Use the same positions for every model. The latency excludes preprocessing.
     xb = x[np.linspace(0, len(x) - 1, 1000, dtype=int)]
+    # Warm up the prediction path before starting the timer.
     score(model, xb)
     durations = []
     for _ in range(21):
         start = perf_counter()
+        # Warm up the prediction path before starting the timer.
         score(model, xb)
         durations.append(1000 * (perf_counter() - start))
     return median(durations)
@@ -53,6 +60,7 @@ def train_all(x, y, xv, yv):
     for name, grid in GRID.items():
         for seed in SEEDS:
             candidates = []
+            # Reuse this model family’s validation winner for the two replication seeds.
             for params in (grid if seed == SEEDS[0] else [chosen]):
                 print(name, seed, params, flush=True)
                 config = json.dumps(params, sort_keys=True)
@@ -64,8 +72,10 @@ def train_all(x, y, xv, yv):
                     epoch = None
                 pv = score(model, xv)
                 ap = average_precision_score(yv, pv)
+                # The 1% budget applies to benign validation flows. Keep each fitted model’s own cutoff.
                 cut, fpr, recall = select_threshold(yv, pv)
                 if name == "MLP":
+                    # Verify that the restored network reproduces the recorded validation peak.
                     assert np.isclose(ap, history[epoch - 1]["val_ap"])
                 record = dict(model=name, seed=seed, config=config, val_ap=ap,
                               threshold=cut, val_fpr=fpr, val_recall=recall,
@@ -73,10 +83,12 @@ def train_all(x, y, xv, yv):
                 print(record, flush=True)
                 runs.append(record)
                 candidates.append((record, model, params))
+            # AP chooses the configuration. Recall under the FPR budget chooses its cutoff.
             best, model, chosen = max(candidates, key=lambda c: c[0]["val_ap"])
             best["selected"] = True
             if name == "MLP":
                 torch.save(model.state_dict(), CACHE / f"mlp_{seed}.pt")
+            # Hold the fitted model together with its validation record until all searches finish.
             locked.append((best, model))
             pd.DataFrame(runs).to_csv(OUT / "validation.csv", index=False)
             pd.DataFrame(curves).to_csv(OUT / "history.csv", index=False)
@@ -94,12 +106,14 @@ def evaluate(locked, xt, yt, meta, names):
         params = sum(v.numel() for v in model.parameters() if v.requires_grad) if label == "MLP" else None
         results.append(dict(**base, **metrics(yt, p, t), train_s=record["train_s"],
                             ms_per_1000=latency(model, xt), parameters=params))
+        # Subset the same predictions. Retuning on each capture would hide transfer failures.
         for group in ("PortScan", "DDos"):
             mask = meta.capture.eq(group).to_numpy()
             slices.append(dict(**base, capture=group, **metrics(yt[mask], p[mask], t)))
         if seed == SEEDS[0]:
             predictions[label] = p
             predictions[label + "_alarm"] = (p.astype(float) >= t).astype(int)
+            # Thin points only for plotting. The AP calculation above used all test scores.
             prec, rec, _ = precision_recall_curve(yt, p)
             take = np.unique(np.linspace(0, len(prec)-1, 1500, dtype=int))
             pr_points.extend(dict(model=label, precision=prec[i], recall=rec[i]) for i in take)
@@ -115,14 +129,17 @@ def evaluate(locked, xt, yt, meta, names):
     for case, mask in [("Scan miss", miss & predictions.label.eq("PortScan")),
                        ("DDoS miss", miss & predictions.label.eq("DDoS")),
                        ("False alarm", false), ("Disagreement", disagree)]:
+        # Do not use the same CSV row to illustrate two different types of errors.
         pool = predictions[mask].drop(index=selected, errors="ignore")
         if len(pool):
+            # The middle score is a reproducible example, not an estimate of error frequency.
             selected.append(pool.sort_values("MLP").index[len(pool)//2])
             predictions.loc[selected[-1], "case"] = case
     rows = predictions.loc[selected].reset_index(drop=True)
     for feature in ["Flow Duration", "Total Fwd Packets", "Total Backward Packets",
                     "Bwd Packet Length Max", "Flow Packets/s", "Average Packet Size"]:
         j = names.index(feature)
+        # These are transformed model inputs in training standard deviations.
         rows[feature + " (z)"] = xt[selected, j]
     rows.to_csv(OUT / "cases.csv", index=False)
     print(pd.DataFrame(results).to_string(index=False), flush=True)
@@ -136,15 +153,18 @@ def benchmark():
                pandas=pd.__version__, sklearn=sklearn.__version__)
     (OUT / "runtime.json").write_text(json.dumps(env, indent=2))
     audit = json.loads((OUT / "audit.json").read_text())
+    # The preparation step wrote contiguous Train, Validation and Test blocks.
     a, b = audit["train"], audit["train"] + audit["validation"]
     x, y = [np.load(CACHE / f"{v}.npy") for v in ("X", "y")]
     names = pd.read_csv(OUT / "features.csv").query("decision == 'Keep as flow statistic'").feature.tolist()
     assert x.shape == (len(y), len(names))
     assert 0 < y[:a].sum() < a and 0 < y[a:b].sum() < b-a
     with threadpool_limits(limits=4):
+        # Pass only Train and Validation into selection. The test block starts at b.
         locked = train_all(x[:a], y[:a], x[a:b], y[a:b])
         meta = pd.read_csv(CACHE / "meta.csv").iloc[b:]
         assert meta.split.eq("test").all()
+        # All nine fitted models now score the same previously held-out rows.
         evaluate(locked, x[b:], y[b:], meta, names)
 
 
