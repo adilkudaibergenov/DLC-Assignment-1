@@ -1,6 +1,13 @@
-# CIC-IDS2017 · Detecting unseen attack families
+# Assignment 1 · Detecting unseen attacks in CIC-IDS2017
 
-**Deep Learning in Cybersecurity | Assignment 1 | Astana IT University**
+**Deep Learning in Cybersecurity** · Academic year 2026–2027
+
+Astana IT University · School of Cybersecurity
+
+| Student | Group | GitHub |
+| --- | --- | --- |
+| Adil Kudaibergenov | CS-403 | [@adilkudaibergenov](https://github.com/adilkudaibergenov) |
+| Sanzhar Almasov | CS-2403 | [@san612m](https://github.com/san612m) |
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/adilkudaibergenov/DLC-Assignment-1/blob/main/Assignment1.ipynb)
 
