@@ -1,0 +1,15 @@
+{
+  "sha256": "c3f26274b36c837ccf28ffd2dbf4582941c30b3ee70a635c6e5b2f87c4727928",
+  "raw_rows": 2830743,
+  "raw_columns": 79,
+  "raw_duplicates": 308381,
+  "repeated_feature_keys": 816323,
+  "conflicting_keys": 1148,
+  "post_scale_exclusions": 162,
+  "ratio_exclusions": 15378,
+  "features": 63,
+  "rows": 1998880,
+  "train": 1399216,
+  "validation": 299832,
+  "test": 299832
+}

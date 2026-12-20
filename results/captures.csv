@@ -1,0 +1,9 @@
+file,capture,split,raw,distinct,used
+Monday-WorkingHours.pcap_ISCX.csv,Monday,train,529918,408569,408569
+Tuesday-WorkingHours.pcap_ISCX.csv,Tuesday,train,445909,340549,340549
+Wednesday-workingHours.pcap_ISCX.csv,Wednesday,train,692703,523374,523374
+Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv,WebAttacks,train,170366,126725,126724
+Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv,Infilteration,validation,288602,170195,163252
+Friday-WorkingHours-Morning.pcap_ISCX.csv,Friday-WorkingHours-Morning,validation,191033,142385,136580
+Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv,PortScan,test,286467,94536,93664
+Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv,DDos,test,225745,208087,206168
