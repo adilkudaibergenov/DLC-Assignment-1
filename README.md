@@ -6,7 +6,7 @@ Astana IT University · School of Cybersecurity
 
 | Student | Group | GitHub |
 | --- | --- | --- |
-| Adil Kudaibergenov | CS-403 | [@adilkudaibergenov](https://github.com/adilkudaibergenov) |
+| Adil Kudaibergenov | CS-2403 | [@adilkudaibergenov](https://github.com/adilkudaibergenov) |
 | Sanzhar Almasov | CS-2403 | [@san612m](https://github.com/san612m) |
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/adilkudaibergenov/DLC-Assignment-1/blob/main/Assignment1.ipynb)
