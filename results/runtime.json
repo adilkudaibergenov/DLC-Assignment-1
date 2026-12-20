@@ -1,10 +1,10 @@
 {
-  "python": "3.11.9",
-  "os": "Windows",
-  "cpu": "Intel64 Family 6 Model 191 Stepping 5, GenuineIntel",
+  "python": "3.13.18",
+  "os": "Linux",
+  "cpu": "x86_64",
   "threads": 4,
-  "torch": "2.6.0+cpu",
-  "numpy": "1.26.4",
+  "torch": "2.14.1+cpu",
+  "numpy": "2.4.6",
   "pandas": "2.2.3",
   "sklearn": "1.6.1"
 }

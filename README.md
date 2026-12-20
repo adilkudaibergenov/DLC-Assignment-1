@@ -11,35 +11,39 @@ Astana IT University · School of Cybersecurity
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/adilkudaibergenov/DLC-Assignment-1/blob/main/Assignment1.ipynb)
 
-Open [Assignment1.ipynb](Assignment1.ipynb) for the complete executable experiment, saved tables, learning curves and four traced errors. The first Python cell recalculates three metrics from the recorded MLP confusion matrix with no dependencies. All training code is embedded in the notebook and organized separately in [src](src).
+[View the executed notebook on GitHub](Assignment1.ipynb) · [Source code](src) · [Tests](tests)
 
-## Recorded test performance
+The saved Colab experiment covers eight CIC-IDS2017 captures and 1,998,880 flows after cleaning and sampling. Training ends on Thursday morning. The final test uses the two Friday afternoon captures. The first code cell independently recalculates three metrics from the recorded seed-42 MLP confusion matrix.
 
-Three training seeds (42, 1024 and 2026), a single chronological split and one validation-selected threshold per run. Entries are means ± sample standard deviations. PR-AUC is computed as average precision.
+## Google Colab results
+
+The entries below are means ± sample standard deviations across seeds 42, 1024 and 2026. PR-AUC uses average precision (AP). Each model uses a validation threshold selected to maximize recall with at most 1% false positives on benign validation flows.
 
 | Model | PR-AUC | Precision | Recall | Macro F1 | Weighted F1 | FPR |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| HistGB | .9600 ± .0126 | .9969 ± .0008 | .5886 ± .0393 | .8026 ± .0207 | .8116 ± .0193 | .0014 ± .0005 |
-| Logistic | .9378 ± .0000 | .0000 ± .0000 | .0000 ± .0000 | .3635 ± .0000 | .4151 ± .0000 | .0000 ± .0000 |
-| Residual MLP | .9026 ± .0624 | .9913 ± .0023 | .5232 ± .1230 | .7631 ± .0703 | .7750 ± .0648 | .0036 ± .0015 |
+| HistGB | 0.9600 ± 0.0126 | 0.9969 ± 0.0008 | 0.5886 ± 0.0393 | 0.8026 ± 0.0207 | 0.8116 ± 0.0193 | 0.0014 ± 0.0005 |
+| Logistic | 0.9377 ± 0.0000 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0.3635 ± 0.0000 | 0.4151 ± 0.0000 | 0.0000 ± 0.0000 |
+| Residual MLP | 0.9034 ± 0.0692 | 0.9912 ± 0.0031 | 0.5876 ± 0.0491 | 0.8006 ± 0.0264 | 0.8096 ± 0.0246 | 0.0039 ± 0.0015 |
 
-The tree ensemble has the highest mean AP. Logistic regression produces zero alerts after validation thresholding. Its precision is undefined and recorded as zero. MLP recall falls from 52.8% in the DDoS capture to 17.3% in PortScan. The pooled test score is dominated by DDoS.
+HistGB had the highest AP. Its mean recall was close to the MLP's, with fewer false alarms. Logistic regression raised no alerts at the selected threshold. Its precision is undefined and displayed as zero.
 
-![Test ranking and recall on the two Friday afternoon captures](results/performance.png)
+**Shift check.** Mean recall fell from 59.23% on DDoS to 25.48% on PortScan for the MLP and from 59.12% to 40.91% for HistGB. DDoS accounted for 126,818 of 128,609 test attacks, so the pooled results hide many missed scans.
+
+![Precision–recall and capture-level recall on Colab](results/performance.png)
 
 | Model | Fit time (s) | Inference (ms / 1,000 flows) | MLP parameters |
 | --- | ---: | ---: | ---: |
-| HistGB | 10.55 ± 0.27 | 4.326 ± 1.246 | — |
-| Logistic | 15.91 ± 0.88 | 0.471 ± 0.172 | — |
-| Residual MLP | 18.20 ± 3.82 | 0.562 ± 0.108 | 8,673 |
+| HistGB | 40.071 ± 0.221 | 7.795 ± 0.078 | — |
+| Logistic | 53.696 ± 1.925 | 0.190 ± 0.025 | — |
+| Residual MLP | 84.010 ± 13.700 | 1.233 ± 0.041 | 8,673 |
 
-Local Windows CPU run on Intel Core i3-13100F, four compute threads, approximately 32 GiB RAM. Measurements include the selected fits and exclude grid-search overhead. Inference includes scoring after preprocessing. Timing varies with background activity.
+The run used a Linux x86_64 Colab CPU with four compute threads, Python 3.13.18, PyTorch 2.14.1+cpu, scikit-learn 1.6.1, pandas 2.2.3 and NumPy 2.4.6. Fit times cover the selected configurations. Inference reports the median of 21 timed calls per seed, after warm-up on preprocessed data.
 
 ## Reproduce
 
-**Google Colab** — Select **Open in Colab** above to view the saved outputs. For fresh training use Run all in a separate copy and provide the [official UNB ZIP](data/README.md) when prompted. The upload sends that archive to your Colab runtime. No Git clone or Drive mount is needed. Colab package versions and memory limits vary. Static examples refer to the recorded Windows run.
+**Google Colab** — Select **Open in Colab** to review the saved outputs. To retrain, use a separate copy in a fresh CPU runtime and provide the [official UNB archive](data/README.md) when prompted. The recorded examples and first-cell demo refer to this particular run. Timings, weights selected on validation and test scores can vary by environment.
 
-**Local** — Use Python 3.11. Save the archive as `data/MachineLearningCSV.zip`. Run these commands from the project root in PowerShell.
+**Local** — The local requirements target Python 3.11. Reproduce in a separate folder to keep the Colab files intact. Save the archive as `data/MachineLearningCSV.zip`. Run these commands from the project root in PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -51,9 +55,9 @@ python -m venv .venv
 .venv\Scripts\python.exe -m jupyter lab Assignment1.ipynb
 ```
 
-The commands regenerate the stored tables and plots. Run the notebook with the new results to refresh its embedded outputs. The full dataset is audited. The 70/15/15 benchmark retains 1,998,880 distinct pre-scaling patterns after cleaning, post-scaling overlap checks and systematic thinning. Exact individual session identifiers are unavailable in this release. Capture files and final feature vectors are checked separately.
+The commands regenerate the stored tables and plots. Run the root notebook with the new results to refresh its embedded outputs. The full dataset is audited. The 70/15/15 benchmark retains 1,998,880 distinct pre-scaling patterns after cleaning, post-scaling overlap checks and systematic thinning. Exact individual session identifiers are unavailable in this release. Capture files and final feature vectors are checked separately.
 
-## Evidence
+## Colab evidence
 
 - [Input audit](results/audit.json), [raw classes](results/raw_classes.csv) and [feature decisions](results/features.csv)
 - [Capture assignment](results/captures.csv), [split counts](results/classes.csv) and [overlap checks](results/overlap.csv)
