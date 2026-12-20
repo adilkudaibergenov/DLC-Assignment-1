@@ -1,0 +1,11 @@
+numpy==1.26.4
+pandas==2.2.3
+scipy==1.17.1
+scikit-learn==1.6.1
+torch==2.6.0
+matplotlib==3.10.1
+threadpoolctl==3.6.0
+ipykernel==6.29.5
+nbformat==5.10.4
+nbclient==0.10.2
+jupyterlab>=4.3,<5
